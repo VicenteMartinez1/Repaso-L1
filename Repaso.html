@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repaso para ganar l2</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --card-bg: #1e293b;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 900px;
+            width: 100%;
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+        .progress {
+            text-align: right;
+            font-size: 0.9em;
+            color: #94a3b8;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .question-box {
+            font-size: 1.25em;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        .btn-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            font-weight: bold;
+        }
+        .btn-true { background-color: var(--success); color: white; }
+        .btn-false { background-color: var(--danger); color: white; }
+        .btn-next { background-color: var(--primary); color: white; display: none; width: 100%; margin-top: 15px; }
+        button:hover { transform: scale(1.02); filter: brightness(1.1); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .explanation {
+            display: none;
+            background-color: #334155;
+            padding: 20px;
+            border-left: 5px solid var(--primary);
+            border-radius: 0 8px 8px 0;
+            margin-top: 20px;
+            font-size: 1em;
+            line-height: 1.6;
+        }
+        .result-text { font-weight: bold; font-size: 1.2em; margin-bottom: 10px; }
+        .correct-text { color: var(--success); }
+        .incorrect-text { color: var(--danger); }
+        .score-board { text-align: center; font-size: 1.5em; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="game-container">
+    <h1>Repaso para ganar l2</h1>
+    <div class="progress" id="progress">Pregunta 1 de X</div>
+    <div class="question-box" id="question">Cargando...</div>
+    
+    <div class="btn-container" id="btn-container">
+        <button class="btn-true" onclick="checkAnswer(true)">Verdadero</button>
+        <button class="btn-false" onclick="checkAnswer(false)">Falso</button>
+    </div>
+
+    <div class="explanation" id="explanation">
+        <div class="result-text" id="result-text"></div>
+        <div id="explanation-text"></div>
+        <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente Pregunta</button>
+    </div>
+</div>
+
+<div class="container score-board" id="score-board">
+    <h1>¡Repaso Finalizado!</h1>
+    <p>Has respondido <span id="final-score"></span> de <span id="total-questions"></span> preguntas correctamente.</p>
+    <p>Estás listo para diseñar, simular y dominar los amplificadores multietapa.</p>
+    <button class="btn-true" onclick="location.reload()">Reiniciar Repaso</button>
+</div>
+
+<script>
+    // BASE DE DATOS MASIVA: 80 PREGUNTAS SOBRE DC, AC, BJT y FET
+    const questions = [
+        // --- SECCIÓN 1: FUNDAMENTOS DC Y AC (1-10) ---
+        { q: "En el análisis de un circuito por superposición, las fuentes de voltaje inactivas se reemplazan por circuitos abiertos.", a: false, exp: "FALSO. Las fuentes de voltaje inactivas se reemplazan por cortocircuitos (0V), mientras que las fuentes de corriente se reemplazan por circuitos abiertos (0A)." },
+        { q: "El Teorema de Thévenin afirma que cualquier red lineal bilateral de DC puede reducirse a una fuente de voltaje en serie con una resistencia.", a: true, exp: "VERDADERO. Esta es la base para analizar la polarización por divisor de voltaje. Convierte la red de resistencias R1 y R2 de la base en un Vth y Rth." },
+        { q: "En corriente continua (DC), un inductor ideal en estado estacionario se comporta como un circuito abierto.", a: false, exp: "FALSO. En DC, la frecuencia es cero. La reactancia inductiva (Xl = 2*pi*f*L) es cero, por lo que un inductor se comporta como un CORTOCIRCUITO. Los capacitores son los que actúan como circuitos abiertos en DC." },
+        { q: "La Ley de Corrientes de Kirchhoff (LCK) aplicada al transistor BJT establece que IE = IC + IB.", a: true, exp: "VERDADERO. Todo el análisis nodal del transistor parte de esta premisa: la corriente que fluye por el emisor es la suma exacta de las corrientes de base y colector." },
+        { q: "Una fuente de AC inyectada en la base de un transistor altera permanentemente su punto de operación Q.", a: false, exp: "FALSO. La señal AC genera oscilaciones temporales alrededor del punto Q, pero no lo altera de forma permanente. El punto Q está fijado exclusivamente por las fuentes de DC." },
+        { q: "La capacitancia de acoplamiento se utiliza para bloquear el paso de señales DC entre etapas de un amplificador.", a: true, exp: "VERDADERO. Los capacitores bloquean la DC (aislando la polarización de cada etapa) pero permiten el paso de la señal AC para que sea amplificada por la siguiente etapa." },
+        { q: "El parámetro beta (β) de un transistor es una constante universal para todos los transistores del mismo modelo bajo cualquier temperatura.", a: false, exp: "FALSO. Beta (hFE) varía drásticamente con la temperatura, la corriente de colector y las tolerancias de fabricación. Por eso se usan circuitos estabilizadores como el divisor de voltaje." },
+        { q: "La resistencia dinámica (r_e) de un diodo o de la unión base-emisor depende directamente de la corriente continua que lo atraviesa.", a: true, exp: "VERDADERO. A temperatura ambiente, se aproxima con la ecuación r_e = 26mV / I_E (o I_D). A mayor corriente de DC, menor resistencia dinámica al paso de la señal AC." },
+        { q: "Si la ganancia de voltaje de un amplificador es -50, el signo negativo indica que la señal se ha atenuado.", a: false, exp: "FALSO. El signo negativo indica un DESFASE de 180 grados entre la entrada y la salida (típico en la configuración de Emisor Común). La señal sí se amplificó 50 veces en amplitud." },
+        { q: "La impedancia de entrada de un circuito se puede determinar dividiendo el voltaje de entrada (AC) entre la corriente de entrada (AC).", a: true, exp: "VERDADERO. Según la Ley de Ohm para AC (Z = V/I), la impedancia vista por la fuente de señal determina cuánta corriente 'arrancará' al generador." },
+
+        // --- SECCIÓN 2: CONSTRUCCIÓN Y OPERACIÓN DEL BJT (11-20) ---
+        { q: "Un transistor NPN consta de dos bloques de material tipo P separados por un bloque de material tipo N.", a: false, exp: "FALSO. Un NPN consta de dos bloques tipo N (Emisor y Colector) separados por una finísima capa tipo P (la Base)." },
+        { q: "En un transistor, la región de la Base está fuertemente dopada para maximizar la recombinación de portadores.", a: false, exp: "FALSO. La Base es muy estrecha y está LIGERAMENTE dopada. Esto se hace intencionalmente para minimizar la recombinación y permitir que casi todos los portadores lleguen al Colector." },
+        { q: "La operación básica del BJT se fundamenta en que una corriente pequeña de base controla una corriente grande de colector.", a: true, exp: "VERDADERO. Por eso el BJT se clasifica como un dispositivo controlado por corriente (a diferencia de los FET, que son controlados por voltaje)." },
+        { q: "Para que un NPN opere en la región activa, el voltaje del colector debe ser menor que el de la base.", a: false, exp: "FALSO. Para la región activa, la unión base-colector debe estar en inversa. Como el colector es material N, debe estar conectado a un potencial mucho mayor (más positivo) que la base (material P)." },
+        { q: "La corriente mayoritaria en un PNP está compuesta por el flujo de huecos (cargas positivas).", a: true, exp: "VERDADERO. En el PNP, el emisor inyecta huecos hacia la base (tipo N), los cuales son recolectados por el colector. La corriente principal fluye de Emisor a Colector." },
+        { q: "La ganancia alfa (α) representa la relación entre la corriente de base y la corriente de colector.", a: false, exp: "FALSO. Alfa (α) es la relación entre la corriente de colector y la corriente de emisor (IC/IE). Típicamente está entre 0.95 y 0.998. La relación entre colector y base es Beta (β)." },
+        { q: "La relación matemática exacta entre alfa (α) y beta (β) es β = α / (1 - α).", a: true, exp: "VERDADERO. Puedes derivar esto sabiendo que IE = IB + IC, dividiendo todo por IC y sustituyendo 1/α y 1/β respectivamente." },
+        { q: "La corriente de fuga I_CBO es la corriente de corte que fluye entre colector y base con el emisor abierto.", a: true, exp: "VERDADERO. I_CBO es la corriente generada por los portadores minoritarios en la unión B-C polarizada en inversa. Se duplica aproximadamente por cada 10°C de aumento de temperatura." },
+        { q: "La región de saturación ocurre cuando ambas uniones (Base-Emisor y Base-Colector) están polarizadas en inversa.", a: false, exp: "FALSO. Cuando ambas están en inversa, el transistor está en CORTE (actúa como interruptor abierto). En saturación, ambas uniones están en DIRECTA (actúa como interruptor cerrado)." },
+        { q: "El voltaje de encendido V_BE para un transistor de silicio en la región activa es de aproximadamente 0.7V.", a: true, exp: "VERDADERO. La unión Base-Emisor actúa esencialmente como un diodo rectificador normal. Una vez superada la barrera de potencial, mantiene un voltaje cercano a 0.7V." },
+
+        // --- SECCIÓN 3: CONFIGURACIONES BJT (21-30) ---
+        { q: "En la configuración de Base Común, la entrada se aplica en el emisor y la salida se toma del colector.", a: true, exp: "VERDADERO. La base es el terminal común (generalmente conectado a tierra para AC). Esta configuración tiene baja impedancia de entrada y alta impedancia de salida." },
+        { q: "La configuración de Base Común es excelente como amplificador de corriente.", a: false, exp: "FALSO. Su ganancia de corriente (Ai) es igual a alfa (α), que es ligeramente menor a 1. No amplifica corriente, pero sí amplifica enormemente el VOLTAJE." },
+        { q: "La configuración de Emisor Común es la más utilizada porque es la única que provee ganancia de voltaje y ganancia de corriente al mismo tiempo.", a: true, exp: "VERDADERO. El Emisor Común tiene ganancias considerables tanto en tensión como en corriente, lo que resulta en la mayor ganancia de potencia de las tres configuraciones." },
+        { q: "En la configuración de Colector Común, la señal de salida en el emisor está desfasada 180° respecto a la entrada.", a: false, exp: "FALSO. En Colector Común (Seguidor de Emisor), la señal de salida está en FASE con la de entrada. Solo el Emisor Común produce un desfase de 180°." },
+        { q: "El 'Seguidor de Emisor' (Colector Común) tiene una ganancia de voltaje máxima teórica de 1.", a: true, exp: "VERDADERO. El voltaje del emisor (salida) literalmente 'sigue' al voltaje de la base (entrada), menos los 0.7V de caída. Av es casi 1, pero provee una alta ganancia de corriente." },
+        { q: "La impedancia de entrada del circuito de Colector Común es la más baja de todas las configuraciones.", a: false, exp: "FALSO. Tiene la impedancia de entrada MÁS ALTA y la de salida más baja. Por eso se usa para adaptar impedancias (buffer) entre una fuente de alta resistencia y una carga pequeña." },
+        { q: "Los límites de operación de un BJT están definidos por la disipación máxima de potencia, voltaje máximo VCE y corriente máxima IC.", a: true, exp: "VERDADERO. Estos tres parámetros forman la curva de hiperbola de disipación segura (SOA - Safe Operating Area) en la hoja de datos." },
+        { q: "El parámetro h_fe en una hoja de especificaciones es equivalente a la ganancia de voltaje.", a: false, exp: "FALSO. El parámetro h_fe (híbrido forward-emitter) es la notación común de los fabricantes para la ganancia de CORRIENTE en DC (Beta)." },
+        { q: "Para probar un transistor con un multímetro digital, se usa la función de ohmiómetro en lugar de la función de diodo.", a: false, exp: "FALSO. Se usa la función de DIODO. Un BJT se puede probar conceptualmente como dos diodos unidos por el ánodo (NPN) o por el cátodo (PNP). La lectura debe mostrar una caída de ~0.6-0.7V en las uniones BE y BC." },
+        { q: "El encapsulado TO-92 es un encapsulado plástico diseñado para transistores de alta potencia que requieren disipador de calor.", a: false, exp: "FALSO. El TO-92 es para transistores de pequeña señal y baja potencia (como el 2N2222 o BC547). Para alta potencia se usan encapsulados como el TO-220 o TO-3, que tienen pestaña metálica para disipadores." },
+
+        // --- SECCIÓN 4: POLARIZACIÓN DC DE BJT (31-50) ---
+        { q: "El propósito de la polarización en DC es establecer un punto de operación (Q) libre de distorsión para cualquier señal AC superpuesta.", a: true, exp: "VERDADERO. Un buen diseño asegura que la excursión de la señal AC en el colector no golpee la zona de saturación ni la de corte, evitando que la onda se recorte." },
+        { q: "En la polarización Fija, si duplicas el valor del voltaje VCC, la corriente de base IB se reduce a la mitad.", a: false, exp: "FALSO. IB = (VCC - VBE) / RB. Si VCC aumenta, IB aumenta proporcionalmente, lo que hará que IC también aumente." },
+        { q: "La gran desventaja de la polarización Fija es su dependencia directa del valor de Beta (β).", a: true, exp: "VERDADERO. Como IC = β * IB, cualquier cambio en β (por reemplazar el transistor o por calentamiento) moverá linealmente el Punto Q, haciéndolo un circuito inestable." },
+        { q: "Añadir una resistencia en el emisor (RE) en un circuito de polarización mejora la estabilidad porque introduce una retroalimentación positiva.", a: false, exp: "FALSO. Introduce retroalimentación NEGATIVA. Si IC aumenta, la caída en RE aumenta, lo que reduce el VBE efectivo, lo que reduce IB y finalmente baja IC, estabilizando el circuito." },
+        { q: "En el circuito de polarización estabilizado en emisor, la impedancia que 've' la base hacia el transistor se amplifica por Beta.", a: true, exp: "VERDADERO. La resistencia reflejada en la base es aproximadamente β * RE. Esta es la razón por la que la resistencia de emisor ayuda a que el circuito dependa menos de la red de entrada." },
+        { q: "En un divisor de voltaje, para ignorar la corriente de base en el análisis aproximado, la condición es β*RE <= 10*R2.", a: false, exp: "FALSO. La condición para el análisis aproximado es que la impedancia reflejada sea MUCHO MAYOR a R2, es decir: β*RE >= 10*R2. Solo así asumimos que toda la corriente baja por R1 y R2 sin desviarse a la base." },
+        { q: "Si la condición de aproximación en el divisor de voltaje no se cumple, obligatoriamente se debe usar el Teorema de Thévenin para encontrar el voltaje real en la base.", a: true, exp: "VERDADERO. Si β*RE no es lo suficientemente grande, la base 'roba' demasiada corriente, bajando el voltaje en el nodo. Thévenin considera esta carga para darte un Vth y Rth exactos." },
+        { q: "En el diseño de un divisor de voltaje, hacer R1 y R2 extremadamente grandes reduce el consumo de energía y mejora la estabilidad térmica.", a: false, exp: "FALSO. Resistencias muy grandes reducen el consumo, SÍ, pero EMPEORAN la estabilidad. Con resistencias grandes, el Vth se vuelve muy susceptible a las variaciones térmicas de la corriente de fuga de la base." },
+        { q: "La polarización por retroalimentación de voltaje conecta un resistor entre la base y el emisor.", a: false, exp: "FALSO. Conecta el resistor de base directamente al COLECTOR. Esto permite que el voltaje fluctuante del colector controle la corriente de base para estabilizar térmicamente el Punto Q." },
+        { q: "En retroalimentación de colector, si IC aumenta por temperatura, VCE disminuye, lo que a su vez disminuye IB, frenando el aumento de IC.", a: true, exp: "VERDADERO. Ese es el principio exacto de funcionamiento de la retroalimentación de voltaje. Actúa como un lazo de control automático." },
+        { q: "La recta de carga en DC para cualquier configuración cruza el eje horizontal (eje de voltaje) en el punto donde IC = 0.", a: true, exp: "VERDADERO. Este punto se llama 'corte'. Como la corriente es cero, no hay caída de voltaje en las resistencias Rc o Re, por lo que VCE es igual al voltaje máximo de la fuente (VCC)." },
+        { q: "La corriente de saturación en la recta de carga (corte en el eje Y) depende fuertemente de la Beta del transistor.", a: false, exp: "FALSO. La saturación depende solo de la red de polarización externa (resistencias y fuentes de voltaje). Corriente max = VCC / (RC + RE). Es independiente del transistor." },
+        { q: "En circuitos de conmutación, para encender una carga (ej. un relé) el transistor BJT se diseña para operar en la región activa.", a: false, exp: "FALSO. Se diseña para operar en SATURACIÓN profunda. En región activa disiparía mucha potencia como calor. En saturación actúa como un cable, dejando casi todo el voltaje para la carga." },
+        { q: "El tiempo de retardo en la conmutación de un transistor se debe en parte a la capacitancia inherente en las uniones PN.", a: true, exp: "VERDADERO. Todo transistor real tiene capacitancias parásitas (Cbe, Cbc). Estas requieren un tiempo para cargarse y descargarse, impidiendo que el cambio de encendido a apagado sea instantáneo." },
+        { q: "El análisis de un circuito de polarización de un PNP es idéntico al NPN, solo hay que invertir las direcciones de corriente y las polaridades de voltaje.", a: true, exp: "VERDADERO. La malla de entrada será -VCC + IeRe + Veb + IbRb = 0 (asumiendo fuente negativa). El VEB de un PNP de silicio encendido es +0.7V." },
+        { q: "Un circuito PNP polarizado con una fuente VCC positiva requiere que la base esté conectada a un divisor de voltaje y el emisor a tierra.", a: false, exp: "FALSO. Si usas VCC positiva en un PNP, el EMISOR debe ir conectado a VCC (para ser el punto más positivo) y el colector a tierra a través de Rc." },
+        { q: "Un disipador de calor reduce la resistencia térmica del transistor hacia el ambiente, permitiéndole operar a mayores corrientes.", a: true, exp: "VERDADERO. La resistencia térmica (Theta_JA) dicta cuánto se calienta el semiconductor por cada vatio disipado. El disipador mejora la conductividad térmica para evitar la autodestrucción." },
+        { q: "En la localización de fallas (troubleshooting), si mides VCE y el resultado es exactamente igual a VCC, es seguro que el transistor está en cortocircuito.", a: false, exp: "FALSO. Si VCE = VCC, significa que no hay caída de voltaje en RC. Esto indica que la corriente IC es CERO, lo que significa que el transistor está ABIERTO o en región de corte, no en cortocircuito." },
+        { q: "Si en un circuito divisor de voltaje R2 se abre (se rompe), el voltaje de base subirá drásticamente acercándose a VCC.", a: true, exp: "VERDADERO. Si R2 desaparece, la base queda conectada solo a VCC a través de R1, inyectando demasiada corriente e impulsando al transistor a saturación profunda." },
+        { q: "El factor de estabilidad (S) de un circuito evalúa cuánto cambia el punto de operación ante variaciones en la temperatura o en la Beta.", a: true, exp: "VERDADERO. Mientras más bajo sea el factor de estabilidad (S), mejor es el diseño. El divisor de voltaje tiene un S mucho mejor que la polarización fija." },
+
+        // --- SECCIÓN 5: FET Y JFET - FÍSICA Y CONSTRUCCIÓN (51-60) ---
+        { q: "Los transistores FET son preferidos frente a los BJT en la entrada de osciloscopios e instrumentación por su bajísima impedancia de entrada.", a: false, exp: "FALSO. Son preferidos exactamente por lo contrario: tienen una ALTÍSIMA impedancia de entrada (Megaohmios o Gigaohmios). Esto garantiza que no 'cargan' ni distorsionan el circuito que están midiendo." },
+        { q: "En un JFET, el terminal equivalente a la base del BJT se llama Compuerta (Gate).", a: true, exp: "VERDADERO. Los terminales son Surtidor (Source) ≈ Emisor, Drenador (Drain) ≈ Colector, y Compuerta (Gate) ≈ Base." },
+        { q: "El canal de un JFET canal N está hecho de material tipo P.", a: false, exp: "FALSO. En un JFET canal N, el canal principal (por donde viajan los electrones de S a D) es material N. La compuerta es la que está hecha de material P." },
+        { q: "Un JFET de canal N debe operar siempre aplicando un voltaje positivo en la compuerta respecto al surtidor.", a: false, exp: "FALSO. Debe operar con polarización INVERSA. Para un canal N, el VGS debe ser NEGATIVO o cero. Un voltaje positivo pondría el diodo P-N en directa, causando corriente de compuerta y perdiendo la alta impedancia." },
+        { q: "El estrangulamiento (Pinch-off) en un JFET ocurre cuando la zona de empobrecimiento se ensancha tanto que cierra físicamente el canal de conducción.", a: true, exp: "VERDADERO. A medida que VGS se vuelve más negativo, las regiones de agotamiento crecen hasta tocarse. El voltaje necesario para esto es el voltaje de estrangulamiento V_p." },
+        { q: "Cuando un JFET se estrangula, la corriente de drenador Id se hace instantáneamente infinita.", a: false, exp: "FALSO. Cuando ocurre el estrangulamiento (VGS = Vp), el canal se cierra y la corriente de drenador Id se vuelve CERO." },
+        { q: "Si VGS se mantiene en 0V, el JFET conducirá su corriente máxima garantizada por el fabricante.", a: true, exp: "VERDADERO. Esa corriente se denota en las hojas de datos como IDSS (Corriente de Drenador a Surtidor con compuerta Cortocircuitada). Es el flujo máximo permitido en operación normal." },
+        { q: "El voltaje Pinch-off (Vp) siempre tiene el mismo signo polaridad que el voltaje VGS que enciende el canal.", a: true, exp: "VERDADERO. En un canal N, VGS operativo es negativo, y Vp es un voltaje negativo. En un canal P, VGS es positivo y Vp es positivo." },
+        { q: "El JFET es un dispositivo de control por voltaje porque el campo eléctrico generado por VGS determina el ancho de la región de empobrecimiento y la resistencia del canal.", a: true, exp: "VERDADERO. De ahí su nombre: Transistor de Efecto de Campo (Field Effect Transistor). No hay corriente de entrada (Ig = 0), solo un campo eléctrico de control." },
+        { q: "Para análisis matemático de circuitos con JFET, se asume incondicionalmente que la corriente de compuerta Ig es infinita.", a: false, exp: "FALSO. Se asume que Ig = 0 Amperios. Esta es la premisa más importante para resolver mallas con FETs, ya que simplifica la malla de compuerta-surtidor." },
+
+        // --- SECCIÓN 6: CURVAS Y MATEMÁTICA DEL JFET (61-70) ---
+        { q: "La relación matemática entre la corriente de drenador y el voltaje compuerta-surtidor en un JFET es lineal.", a: false, exp: "FALSO. La relación es NO LINEAL y sigue una ley cuadrática, definida por la ecuación de Shockley." },
+        { q: "La Ecuación de Shockley es: ID = IDSS * (1 - VGS/Vp)^2.", a: true, exp: "VERDADERO. Esta es la ecuación universal de transferencia para los JFET y D-MOSFET. Dominar esta ecuación de segundo grado es vital para aprobar los parciales." },
+        { q: "En la curva de transferencia del JFET, si VGS = Vp/2, la corriente ID será igual a la mitad de IDSS.", a: false, exp: "FALSO. Por la naturaleza cuadrática, si VGS es la mitad del Vp, ID = IDSS * (1 - 0.5)^2 = IDSS * 0.25. La corriente es solo la cuarta parte, no la mitad." },
+        { q: "La curva característica de drenaje muestra la relación entre ID y VDS, manteniendo constante el valor de VGS.", a: true, exp: "VERDADERO. La región plana de estas curvas se llama región activa (o región de saturación en terminología FET), que es donde el FET actúa como amplificador de corriente constante." },
+        { q: "La autopolarización de un JFET aprovecha la caída de voltaje en la resistencia de surtidor (Rs) para generar el voltaje VGS negativo necesario.", a: true, exp: "VERDADERO. Como Ig = 0, Vg = 0. Si la corriente Id pasa por Rs, el surtidor sube a un voltaje positivo (Vs = Id*Rs). Por lo tanto VGS = Vg - Vs = 0 - Id*Rs = -Id*Rs. ¡El transistor se polariza a sí mismo!" },
+        { q: "En polarización por divisor de voltaje para JFET, no se aplica la aproximación de Beta usada en los BJT.", a: true, exp: "VERDADERO. Como Ig es literalmente CERO, no hay 'robo de corriente' por la compuerta. El voltaje de compuerta (VG) es siempre el cálculo exacto del divisor: VDD * (R2 / (R1+R2))." },
+        { q: "Para resolver matemáticamente el punto Q de un JFET autopolarizado, debes igualar la ecuación de la malla de entrada con la ecuación de Shockley y usar la fórmula general cuadrática.", a: true, exp: "VERDADERO. Como VGS depende de ID y viceversa, terminas con una ecuación del tipo ax^2 + bx + c = 0. Siempre elegirás la raíz matemática que tenga sentido físico (VGS entre 0 y Vp)." },
+        { q: "La transconductancia (gm) de un FET es el análogo a la ganancia Beta del BJT.", a: true, exp: "VERDADERO. gm representa cuánto cambia la corriente de salida ante un cambio en el voltaje de entrada (gm = dId / dVgs). Es el parámetro principal para el análisis en AC." },
+        { q: "El valor de la transconductancia (gm) es constante en cualquier punto de la curva de transferencia.", a: false, exp: "FALSO. Al ser una curva parabólica, la pendiente (gm) cambia en cada punto. Es máxima cuando VGS = 0 (denominada gm0) y se acerca a cero cuando VGS se acerca a Vp." },
+        { q: "En los laboratorios prácticos, si tocas la compuerta de un JFET sin estar polarizada (flotante), podrías alterar el circuito con la estática de tu cuerpo.", a: true, exp: "VERDADERO. La impedancia es tan alta que el voltaje inducido estáticamente o por ruido ambiental puede alterar drásticamente el canal e incluso perforar la juntura." },
+
+        // --- SECCIÓN 7: MOSFET TIPO DECREMENTAL (D-MOSFET) (71-80) ---
+        { q: "El acrónimo MOSFET significa 'Magnetic Oxide Silicon Field Effect Transistor'.", a: false, exp: "FALSO. Significa 'Metal-Oxide-Semiconductor Field Effect Transistor'. El óxido (SiO2) es la clave, ya que aísla físicamente la compuerta del canal de conducción." },
+        { q: "El MOSFET decremental (D-MOSFET) tiene un canal físicamente dopado e implantado entre el drenador y el surtidor desde la fábrica.", a: true, exp: "VERDADERO. A diferencia del E-MOSFET (incremental), el D-MOSFET sí tiene canal físico. Por eso conduce la corriente IDSS cuando VGS = 0V, igual que un JFET." },
+        { q: "El D-MOSFET de canal N solo puede operar aplicando voltajes VGS negativos.", a: false, exp: "FALSO. Gracias a la capa aislante de dióxido de silicio, no hay unión PN que se pueda polarizar en directa. Puede aceptar VGS negativo (modo decremental) Y VGS positivo (modo incremental o enhancement)." },
+        { q: "En el modo incremental de un D-MOSFET, la corriente de drenaje (Id) superará el valor de saturación IDSS.", a: true, exp: "VERDADERO. Cuando VGS es positivo (canal N), atrae más electrones al canal, ensanchándolo artificialmente. La corriente aumenta obedeciendo la misma ecuación de Shockley." },
+        { q: "La ecuación de Shockley no aplica para los D-MOSFET; usan ecuaciones cúbicas complejas.", a: false, exp: "FALSO. La gran belleza teórica es que el D-MOSFET comparte EXACTAMENTE la misma ecuación cuadrática de Shockley que el JFET. Funciona perfectamente incluso para valores positivos de VGS." },
+        { q: "La impedancia de entrada de un MOSFET es típicamente más alta que la de un JFET.", a: true, exp: "VERDADERO. Un JFET tiene resistencia de entrada en polarización inversa (cientos de Megaohmios). El MOSFET tiene un aislante físico (óxido de vidrio), llevando la resistencia a decenas de Gigaohmios o Teraohmios." },
+        { q: "La polarización por divisor de voltaje en un D-MOSFET de canal N suele diseñarse para tener un voltaje en el surtidor (Vs) de cero, sin resistencia limitadora en el surtidor.", a: false, exp: "FALSO. Al igual que con los BJTs y JFETs, colocar una resistencia de surtidor (Rs) provee retroalimentación negativa, estabilizando drásticamente el punto Q frente a variaciones de temperatura." },
+        { q: "Una configuración común exclusiva para el D-MOSFET (y no para JFET) es la de compuerta polarizada a cero voltios usando una resistencia Rg grande sin autopolarización (Vs=0).", a: true, exp: "VERDADERO. Como VGS = 0V es un punto de operación perfectamente válido y estable en la curva del D-MOSFET, puedes polarizarlo ahí sin necesidad de Rs. Quedará oscilando entre el modo decremental e incremental." },
+        { q: "Los MOSFETs son insensibles a las descargas electrostáticas (ESD) debido a su robusta capa de metal.", a: false, exp: "FALSO. Son EXTREMADAMENTE sensibles. La capa de óxido es microscópica. Una pequeña chispa estática de tus dedos perforará el aislante destruyendo el transistor instantáneamente. Se deben manipular con pulseras antiestáticas." },
+        { q: "El D-MOSFET se representa en diagramas esquemáticos con una línea de canal continua, mientras que el E-MOSFET usa una línea fragmentada (punteada).", a: true, exp: "VERDADERO. La línea continua en el símbolo esquemático indica que el canal existe de manera natural (desde fábrica), mientras que la punteada indica que el canal debe inducirse para existir." }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById('question');
+    const resultTextEl = document.getElementById('result-text');
+    const explanationTextEl = document.getElementById('explanation-text');
+    const explanationDiv = document.getElementById('explanation');
+    const btnContainer = document.getElementById('btn-container');
+    const btnNext = document.getElementById('btn-next');
+    const progressEl = document.getElementById('progress');
+    const gameContainer = document.getElementById('game-container');
+    const scoreBoard = document.getElementById('score-board');
+
+    function loadQuestion() {
+        const currentQ = questions[currentQuestionIndex];
+        questionEl.innerHTML = `<strong>Pregunta ${currentQuestionIndex + 1}:</strong> ${currentQ.q}`;
+        explanationDiv.style.display = 'none';
+        btnNext.style.display = 'none';
+        
+        const btns = btnContainer.querySelectorAll('button');
+        btns.forEach(btn => btn.disabled = false);
+        
+        progressEl.innerText = `Avance: ${currentQuestionIndex + 1} de ${questions.length} - ${((currentQuestionIndex / questions.length) * 100).toFixed(0)}%`;
+    }
+
+    function checkAnswer(userAnswer) {
+        const currentQ = questions[currentQuestionIndex];
+        const isCorrect = userAnswer === currentQ.a;
+        
+        if (isCorrect) {
+            score++;
+            resultTextEl.innerText = "¡CORRECTO!";
+            resultTextEl.className = "result-text correct-text";
+        } else {
+            resultTextEl.innerText = "¡INCORRECTO!";
+            resultTextEl.className = "result-text incorrect-text";
+        }
+
+        explanationTextEl.innerHTML = currentQ.exp;
+        explanationDiv.style.display = 'block';
+        btnNext.style.display = 'block';
+
+        const btns = btnContainer.querySelectorAll('button');
+        btns.forEach(btn => btn.disabled = true);
+    }
+
+    window.nextQuestion = function() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showScore();
+        }
+    }
+
+    function showScore() {
+        gameContainer.style.display = 'none';
+        scoreBoard.style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('total-questions').innerText = questions.length;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
