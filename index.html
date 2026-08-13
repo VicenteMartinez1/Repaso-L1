@@ -114,7 +114,7 @@
 
 <script>
     // BASE DE DATOS MASIVA: 80 PREGUNTAS SOBRE DC, AC, BJT y FET
-    const questions = [
+    let questions = [
         // --- SECCIÓN 1: FUNDAMENTOS DC Y AC (1-10) ---
         { q: "En el análisis de un circuito por superposición, las fuentes de voltaje inactivas se reemplazan por circuitos abiertos.", a: false, exp: "FALSO. Las fuentes de voltaje inactivas se reemplazan por cortocircuitos (0V), mientras que las fuentes de corriente se reemplazan por circuitos abiertos (0A)." },
         { q: "El Teorema de Thévenin afirma que cualquier red lineal bilateral de DC puede reducirse a una fuente de voltaje en serie con una resistencia.", a: true, exp: "VERDADERO. Esta es la base para analizar la polarización por divisor de voltaje. Convierte la red de resistencias R1 y R2 de la base en un Vth y Rth." },
@@ -201,7 +201,7 @@
         { q: "El acrónimo MOSFET significa 'Magnetic Oxide Silicon Field Effect Transistor'.", a: false, exp: "FALSO. Significa 'Metal-Oxide-Semiconductor Field Effect Transistor'. El óxido (SiO2) es la clave, ya que aísla físicamente la compuerta del canal de conducción." },
         { q: "El MOSFET decremental (D-MOSFET) tiene un canal físicamente dopado e implantado entre el drenador y el surtidor desde la fábrica.", a: true, exp: "VERDADERO. A diferencia del E-MOSFET (incremental), el D-MOSFET sí tiene canal físico. Por eso conduce la corriente IDSS cuando VGS = 0V, igual que un JFET." },
         { q: "El D-MOSFET de canal N solo puede operar aplicando voltajes VGS negativos.", a: false, exp: "FALSO. Gracias a la capa aislante de dióxido de silicio, no hay unión PN que se pueda polarizar en directa. Puede aceptar VGS negativo (modo decremental) Y VGS positivo (modo incremental o enhancement)." },
-        { q: "En el modo incremental de un D-MOSFET, la corriente de drenaje (Id) superará el valor de saturación IDSS.", a: true, exp: "VERDADERO. Cuando VGS es positivo (canal N), atrae más electrones al canal, ensanchándolo artificialmente. La corriente aumenta obedeciendo la misma ecuación de Shockley." },
+        { q: "En el modo incremental de un D-MOSFET, la corriente de drenaje (Id) superará el valor de saturación IDSS.", a: true, exp: "VERDADERO. Cuando VGS es positivo (canal N), atrae más electrones al canal, ensanchándolo artificialmente. La corriente aumenta obedciendo la misma ecuación de Shockley." },
         { q: "La ecuación de Shockley no aplica para los D-MOSFET; usan ecuaciones cúbicas complejas.", a: false, exp: "FALSO. La gran belleza teórica es que el D-MOSFET comparte EXACTAMENTE la misma ecuación cuadrática de Shockley que el JFET. Funciona perfectamente incluso para valores positivos de VGS." },
         { q: "La impedancia de entrada de un MOSFET es típicamente más alta que la de un JFET.", a: true, exp: "VERDADERO. Un JFET tiene resistencia de entrada en polarización inversa (cientos de Megaohmios). El MOSFET tiene un aislante físico (óxido de vidrio), llevando la resistencia a decenas de Gigaohmios o Teraohmios." },
         { q: "La polarización por divisor de voltaje en un D-MOSFET de canal N suele diseñarse para tener un voltaje en el surtidor (Vs) de cero, sin resistencia limitadora en el surtidor.", a: false, exp: "FALSO. Al igual que con los BJTs y JFETs, colocar una resistencia de surtidor (Rs) provee retroalimentación negativa, estabilizando drásticamente el punto Q frente a variaciones de temperatura." },
@@ -209,6 +209,14 @@
         { q: "Los MOSFETs son insensibles a las descargas electrostáticas (ESD) debido a su robusta capa de metal.", a: false, exp: "FALSO. Son EXTREMADAMENTE sensibles. La capa de óxido es microscópica. Una pequeña chispa estática de tus dedos perforará el aislante destruyendo el transistor instantáneamente. Se deben manipular con pulseras antiestáticas." },
         { q: "El D-MOSFET se representa en diagramas esquemáticos con una línea de canal continua, mientras que el E-MOSFET usa una línea fragmentada (punteada).", a: true, exp: "VERDADERO. La línea continua en el símbolo esquemático indica que el canal existe de manera natural (desde fábrica), mientras que la punteada indica que el canal debe inducirse para existir." }
     ];
+
+    // FUNCIÓN PARA MEZCLAR EL ARRAY (Fisher-Yates Shuffle)
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
 
     let currentQuestionIndex = 0;
     let score = 0;
@@ -222,6 +230,14 @@
     const progressEl = document.getElementById('progress');
     const gameContainer = document.getElementById('game-container');
     const scoreBoard = document.getElementById('score-board');
+
+    function initGame() {
+        // Mezclar las preguntas antes de empezar
+        shuffleArray(questions);
+        currentQuestionIndex = 0;
+        score = 0;
+        loadQuestion();
+    }
 
     function loadQuestion() {
         const currentQ = questions[currentQuestionIndex];
@@ -272,7 +288,8 @@
         document.getElementById('total-questions').innerText = questions.length;
     }
 
-    loadQuestion();
+    // Iniciar el juego la primera vez
+    initGame();
 </script>
 
 </body>
